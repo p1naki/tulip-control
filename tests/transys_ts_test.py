@@ -100,6 +100,43 @@ def on_the_fly_test():
     prodba.save('prodba_full.pdf')
 
 
+def test_on_the_fly_expands_all_branches():
+    ts = _make_branching_ts()
+    product = trs.OnTheFlyProductAutomaton(_make_ba(), ts)
+    product.add_all_states()
+    expected = {((s, 'q0'), (t, 'q0')) for s, t in ts.edges()}
+    assert set(product.edges()) == expected
+
+
+def test_on_the_fly_returns_all_new_successors():
+    product = trs.OnTheFlyProductAutomaton(_make_ba(), _make_branching_ts())
+    assert product.add_successors(0, 'q0') == {(1, 'q0'), (2, 'q0')}
+    assert product.add_successors(0, 'q0') == set()
+
+
+def test_on_the_fly_without_ts_successors():
+    ts = _make_ts()
+    ts.transitions.remove('s1', 's2')
+    product = trs.OnTheFlyProductAutomaton(_make_ba(), ts)
+    assert product.add_successors('s1', 'q0') == set()
+
+
+def test_on_the_fly_without_enabled_ba_transitions():
+    ba = _make_ba()
+    ba.transitions.remove('q1', 'q0', letter=set())
+    product = trs.OnTheFlyProductAutomaton(ba, _make_ts())
+    assert product.add_successors('s0', 'q1') == set()
+    assert not product.edges()
+
+
+def _make_branching_ts():
+    ts = trs.FTS()
+    ts.states.add_from(range(5))
+    ts.states.initial.add(0)
+    ts.transitions.add_from([(0, 1), (0, 2), (1, 3), (2, 4), (3, 3), (4, 4)])
+    return ts
+
+
 def _make_ts():
     ts = trs.FTS()
     states = {'s0', 's1', 's2', 's3'}
